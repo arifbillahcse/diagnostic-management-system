@@ -50,8 +50,9 @@ final class NewBillTest extends FrontDeskTestCase
     {
         return $component->set('mobile', $over['mobile'] ?? '01911-556677')
             ->set('name', $over['name'] ?? 'Md. Jahidul Islam')
-            ->set('age', $over['age'] ?? '28')
-            ->set('ageUnit', $over['ageUnit'] ?? 'Y')
+            ->set('ageYears', $over['years'] ?? '28')
+            ->set('ageMonths', $over['months'] ?? '')
+            ->set('ageDays', $over['days'] ?? '')
             ->set('sex', $over['sex'] ?? 'male')
             ->set('address', $over['address'] ?? 'Boyra, Khulna');
     }
@@ -86,14 +87,35 @@ final class NewBillTest extends FrontDeskTestCase
             ->assertSee('Saved '.now('Asia/Dhaka')->format('ym').'-00001')->assertSee('Print invoice')->assertSee('Office copy');
     }
 
-    public function test_the_age_unit_makes_a_baby_or_an_adult(): void
+    public function test_years_months_and_days_make_a_baby_or_an_adult(): void
     {
         $this->catalog();
 
-        $this->fillNewPatient($this->test(), ['age' => '3', 'ageUnit' => 'M', 'mobile' => '01711000001'])->call('addByCode', 'CBC')->call('save');
-        $this->fillNewPatient($this->test(), ['age' => '12', 'ageUnit' => 'D', 'mobile' => '01711000002', 'name' => 'Baby'])->call('addByCode', 'CBC')->call('save');
+        $this->fillNewPatient($this->test(), ['years' => '', 'months' => '3', 'mobile' => '01711000001'])->call('addByCode', 'CBC')->call('save');
+        $this->fillNewPatient($this->test(), ['years' => '', 'days' => '12', 'mobile' => '01711000002', 'name' => 'Baby'])->call('addByCode', 'CBC')->call('save');
+        // Together: one year, three months and five days old.
+        $this->fillNewPatient($this->test(), ['years' => '1', 'months' => '3', 'days' => '5', 'mobile' => '01711000003', 'name' => 'Toddler'])->call('addByCode', 'CBC')->call('save');
 
-        $this->assertSame(['3 M', '12 D'], Patient::orderBy('id')->get()->map->ageLabel()->all());
+        $this->assertSame(['3 M', '12 D', '1 Y'], Patient::orderBy('id')->get()->map->ageLabel()->all());
+
+        $toddler = Patient::where('name', 'Toddler')->sole();
+        $this->assertSame(
+            now('Asia/Dhaka')->startOfDay()->subYears(1)->subMonths(3)->subDays(5)->toDateString(),
+            $toddler->date_of_birth->toDateString(),
+        );
+        $this->assertTrue($toddler->dob_is_estimated);
+    }
+
+    public function test_a_chosen_patients_age_is_shown_in_the_three_boxes(): void
+    {
+        $this->catalog();
+        $this->fillNewPatient($this->test(), ['years' => '', 'months' => '3', 'days' => '', 'mobile' => '01711000001'])->call('addByCode', 'CBC')->call('save');
+        $baby = Patient::sole();
+
+        $this->test()->call('usePatient', $baby->id)
+            ->assertSet('ageYears', '')
+            ->assertSet('ageMonths', '3')
+            ->assertSet('ageDays', '');
     }
 
     public function test_the_two_discount_boxes_follow_each_other_and_the_bill_uses_the_one_typed_last(): void
@@ -425,12 +447,13 @@ final class NewBillTest extends FrontDeskTestCase
     {
         $this->catalog();
 
-        $this->test()->call('save')->assertHasErrors(['serviceIds', 'name', 'mobile', 'age']);
+        $this->test()->call('save')->assertHasErrors(['serviceIds', 'name', 'mobile', 'ageYears']);
 
-        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('age', '200')->call('addByCode', 'CBC')->call('save')->assertHasErrors(['age']);
-        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('age', 'abc')->call('addByCode', 'CBC')->call('save')->assertHasErrors(['age']);
-        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('age', '30')->call('addByCode', 'CBC')->set('discountAmount', '12abc')->call('save')->assertHasErrors(['discountAmount']);
-        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('age', '30')->call('addByCode', 'CBC')->set('paid', '12abc')->call('save')->assertHasErrors(['paid']);
+        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('ageYears', '200')->call('addByCode', 'CBC')->call('save')->assertHasErrors(['ageYears']);
+        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('ageYears', 'abc')->call('addByCode', 'CBC')->call('save')->assertHasErrors(['ageYears']);
+        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('ageMonths', '-2')->call('addByCode', 'CBC')->call('save')->assertHasErrors(['ageMonths']);
+        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('ageYears', '30')->call('addByCode', 'CBC')->set('discountAmount', '12abc')->call('save')->assertHasErrors(['discountAmount']);
+        $this->test()->set('name', 'X')->set('mobile', '01711000000')->set('ageYears', '30')->call('addByCode', 'CBC')->set('paid', '12abc')->call('save')->assertHasErrors(['paid']);
 
         $this->assertSame(0, Patient::count());
         $this->assertSame(0, Order::count());
@@ -445,7 +468,7 @@ final class NewBillTest extends FrontDeskTestCase
         $bill->call('addByCode', 'CBC')->set('payMethod', 'bkash')->call('save');
         $this->assertSame('2026-11-18 19:00', Order::sole()->delivery_at->timezone('Asia/Dhaka')->format('Y-m-d H:i'));
 
-        $bill->set('mobile', '01711000007')->set('name', 'Y')->set('age', '40')->call('addByCode', 'CBC')->set('payMethod', 'bkash')
+        $bill->set('mobile', '01711000007')->set('name', 'Y')->set('ageYears', '40')->call('addByCode', 'CBC')->set('payMethod', 'bkash')
             ->set('deliveryAt', '2026-11-17T17:00')->call('save');
         $this->assertSame('2026-11-17 17:00', Order::orderByDesc('id')->first()->delivery_at->timezone('Asia/Dhaka')->format('Y-m-d H:i'));
     }

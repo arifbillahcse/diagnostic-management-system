@@ -29,7 +29,7 @@ final class PrintAfterSaveTest extends LabTestCase
     private function bill(array $codes = ['CBC', 'URINE'])
     {
         $bill = Livewire::test(NewBill::class)
-            ->set('mobile', '01911556677')->set('name', 'Md. Jahidul Islam')->set('age', '28')->set('sex', 'male')
+            ->set('mobile', '01911556677')->set('name', 'Md. Jahidul Islam')->set('ageYears', '28')->set('sex', 'male')
             ->set('payMethod', 'bkash');
 
         foreach ($codes as $code) {
@@ -78,7 +78,7 @@ final class PrintAfterSaveTest extends LabTestCase
 
         $settings->set(Permissions::SETTING_AFTER_SAVE, 'none');
         $none = Livewire::test(NewBill::class)
-            ->set('mobile', '01711000001')->set('name', 'Second')->set('age', '40')->set('payMethod', 'bkash')->call('addByCode', 'CBC')->call('save');
+            ->set('mobile', '01711000001')->set('name', 'Second')->set('ageYears', '40')->set('payMethod', 'bkash')->call('addByCode', 'CBC')->call('save');
         $none->assertSet('printPanel', false)->assertNotDispatched('bill-print')->assertSee('Print invoice'); // the strip keeps the links
         $this->assertSame(2, Order::count());
     }
@@ -149,7 +149,7 @@ final class PrintAfterSaveTest extends LabTestCase
         $this->disableModule('reports');
         $this->disableModule('laboratory');
         Livewire::test(NewBill::class)
-            ->set('mobile', '01711000003')->set('name', 'Third')->set('age', '40')->set('payMethod', 'bkash')->call('addByCode', 'CONSULT')->call('save')
+            ->set('mobile', '01711000003')->set('name', 'Third')->set('ageYears', '40')->set('payMethod', 'bkash')->call('addByCode', 'CONSULT')->call('save')
             ->assertDontSee('Print sample labels');
     }
 }

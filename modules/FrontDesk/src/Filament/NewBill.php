@@ -82,9 +82,14 @@ class NewBill extends Page
 
     public string $name = '';
 
+    /** The age of a chosen patient as text, for the banner. A new patient's age is typed in the three boxes below. */
     public string $age = '';
 
-    public string $ageUnit = 'Y';
+    public string $ageYears = '';
+
+    public string $ageMonths = '';
+
+    public string $ageDays = '';
 
     public string $sex = 'male';
 
@@ -187,7 +192,7 @@ class NewBill extends Page
     private function blank(): void
     {
         $this->reset([
-            'patientCode', 'patientSearch', 'searchResults', 'name', 'age', 'ageUnit', 'sex', 'mobile', 'address', 'patientId', 'suggestions', 'doctorId',
+            'patientCode', 'patientSearch', 'searchResults', 'name', 'age', 'ageYears', 'ageMonths', 'ageDays', 'sex', 'mobile', 'address', 'patientId', 'suggestions', 'doctorId',
             'serviceIds', 'discountPercent', 'discountAmount', 'discountSource', 'discountReason', 'notes', 'payMethod', 'payReference', 'paid', 'paidTouched',
             'printPanel',
         ]);
@@ -309,6 +314,10 @@ class NewBill extends Page
         $this->mobile = (string) $patient->phone;
         $this->address = (string) $patient->address;
         $this->age = $patient->ageLabel();
+        ['years' => $years, 'months' => $months, 'days' => $days] = $patient->ageParts();
+        $this->ageYears = $years > 0 ? (string) $years : '';
+        $this->ageMonths = $months > 0 ? (string) $months : '';
+        $this->ageDays = $days > 0 ? (string) $days : '';
         $this->suggestions = [];
         $this->patientSearch = '';
         $this->searchResults = [];
@@ -319,7 +328,7 @@ class NewBill extends Page
     /** Forget the chosen patient and type a new one. */
     public function clearPatient(): void
     {
-        $this->reset(['patientCode', 'patientSearch', 'searchResults', 'name', 'age', 'ageUnit', 'sex', 'mobile', 'address', 'patientId', 'suggestions']);
+        $this->reset(['patientCode', 'patientSearch', 'searchResults', 'name', 'age', 'ageYears', 'ageMonths', 'ageDays', 'sex', 'mobile', 'address', 'patientId', 'suggestions']);
         $this->dispatch('bill-focus', target: 'search');
     }
 
@@ -681,8 +690,10 @@ class NewBill extends Page
                 'name' => ['required', 'string', 'max:255'],
                 'mobile' => ['required', 'string', 'max:30'],
                 'sex' => ['required', 'in:male,female,other'],
-                'age' => ['required', 'integer', 'min:0', 'max:130'],
-                'ageUnit' => ['required', 'in:Y,M,D'],
+                // Years, months and days can be given together (1 year 3 months); at least one is needed.
+                'ageYears' => ['nullable', 'integer', 'min:0', 'max:130', 'required_without_all:ageMonths,ageDays'],
+                'ageMonths' => ['nullable', 'integer', 'min:0', 'max:1560', 'required_without_all:ageYears,ageDays'],
+                'ageDays' => ['nullable', 'integer', 'min:0', 'max:3650', 'required_without_all:ageYears,ageMonths'],
                 'address' => ['nullable', 'string', 'max:255'],
             ];
         }
@@ -695,7 +706,7 @@ class NewBill extends Page
     {
         return [
             'serviceIds' => 'tests', 'discountPercent' => 'discount %', 'discountAmount' => 'discount Tk', 'paid' => 'paid amount', 'deliveryAt' => 'delivery time',
-            'name' => 'name', 'mobile' => 'mobile', 'age' => 'age', 'sex' => 'sex',
+            'name' => 'name', 'mobile' => 'mobile', 'ageYears' => 'years', 'ageMonths' => 'months', 'ageDays' => 'days', 'sex' => 'sex',
         ];
     }
 
@@ -707,7 +718,12 @@ class NewBill extends Page
         }
 
         $data = ['name' => $this->name, 'sex' => $this->sex, 'phone' => $this->mobile, 'address' => $this->address];
-        $data[['Y' => 'age_years', 'M' => 'age_months', 'D' => 'age_days'][$this->ageUnit]] = (int) $this->age;
+
+        foreach (['age_years' => $this->ageYears, 'age_months' => $this->ageMonths, 'age_days' => $this->ageDays] as $key => $value) {
+            if ($value !== '') {
+                $data[$key] = (int) $value;
+            }
+        }
 
         $patient = app(SavePatient::class)->register($data, app(CurrentBranch::class)->get());
 

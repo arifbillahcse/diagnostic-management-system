@@ -87,6 +87,23 @@ class Patient extends ClinicModel
     }
 
     /**
+     * The same age as ageLabel(), in parts: whole years for one year and over,
+     * otherwise months and days, and a baby under a month in days only.
+     *
+     * @return array{years: int, months: int, days: int}
+     */
+    public function ageParts(?CarbonInterface $on = null): array
+    {
+        $diff = $this->age($on);
+
+        return match (true) {
+            $diff->y >= 1 => ['years' => $diff->y, 'months' => 0, 'days' => 0],
+            $diff->m >= 1 => ['years' => 0, 'months' => $diff->m, 'days' => $diff->d],
+            default => ['years' => 0, 'months' => 0, 'days' => $diff->d],
+        };
+    }
+
+    /**
      * Front-desk search. Every branch of the condition can use an index:
      * names and codes match from their start, phone numbers match after
      * normalising. A search for text in the middle of a name is not offered.

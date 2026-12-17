@@ -42,6 +42,8 @@
         .bill .bad { border-color: #C0392B !important; background: #FEF3F2 !important; }
         .bill .num { text-align: right; font-variant-numeric: tabular-nums; }
         .bill .split { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 5px; }
+        .bill .split3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+        .bill .hint { font-weight: 400; color: #6B7F79; font-size: .85em; }
 
         .bill .patient-banner { display: flex; align-items: center; gap: 10px; padding: 6px 10px; margin-bottom: 8px; border-radius: 10px; background: var(--soft); border: 1px solid #BFD8CD; }
         .bill .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--g); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
@@ -290,26 +292,27 @@
                         <input wire:model="name" x-ref="name" tabindex="3" placeholder="Full name" @readonly($locked) class="@error('name') bad @enderror">
                     </div>
 
-                    <div style="--w:2;--n:3">
-                        <label>Age <i>*</i></label>
-                        <div class="split">
-                            <input wire:model="age" inputmode="numeric" tabindex="4" @readonly($locked) class="num @error('age') bad @enderror">
-                            <select wire:model="ageUnit" tabindex="5" @disabled($locked)><option value="Y">Year</option><option value="M">Month</option><option value="D">Day</option></select>
+                    <div style="--w:3;--n:3">
+                        <label>Age <i>*</i> <span class="hint">years, months, days</span></label>
+                        <div class="split3">
+                            <input wire:model="ageYears" inputmode="numeric" tabindex="4" placeholder="Years" title="Years" @readonly($locked) class="num @error('ageYears') bad @enderror">
+                            <input wire:model="ageMonths" inputmode="numeric" tabindex="5" placeholder="Months" title="Months" @readonly($locked) class="num @error('ageMonths') bad @enderror">
+                            <input wire:model="ageDays" inputmode="numeric" tabindex="6" placeholder="Days" title="Days" @readonly($locked) class="num @error('ageDays') bad @enderror">
                         </div>
                     </div>
                     <div style="--w:2;--n:3">
                         <label>Sex</label>
-                        <select wire:model="sex" tabindex="6" @disabled($locked)>
+                        <select wire:model="sex" tabindex="8" @disabled($locked)>
                             <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
                         </select>
                     </div>
-                    <div style="--w:4;--n:6">
+                    <div style="--w:3;--n:6">
                         <label>Address</label>
-                        <input wire:model="address" tabindex="7" placeholder="Village / area, district" @readonly($locked)>
+                        <input wire:model="address" tabindex="9" placeholder="Village / area, district" @readonly($locked)>
                     </div>
                     <div style="--w:4;--n:3">
                         <label>Referred by</label>
-                        <select wire:model="doctorId" tabindex="8">
+                        <select wire:model="doctorId" tabindex="10">
                             <option value="">Self</option>
                             @foreach ($this->doctors() as $id => $label)<option value="{{ $id }}">{{ $label }}</option>@endforeach
                         </select>
@@ -317,11 +320,11 @@
 
                     <div style="--w:3;--n:3">
                         <label>Report delivery</label>
-                        <input type="datetime-local" wire:model="deliveryAt" tabindex="9" class="@error('deliveryAt') bad @enderror">
+                        <input type="datetime-local" wire:model="deliveryAt" tabindex="11" class="@error('deliveryAt') bad @enderror">
                     </div>
                     <div style="--w:9;--n:6">
                         <label>Remarks</label>
-                        <input wire:model="notes" maxlength="1000" tabindex="10" placeholder="Printed on the invoice, for example C/O …">
+                        <input wire:model="notes" maxlength="1000" tabindex="12" placeholder="Printed on the invoice, for example C/O …">
                     </div>
                 </div>
             </div>
@@ -336,16 +339,16 @@
                 <div class="body">
                     <div class="entry">
                         <div wire:ignore>
-                            <input x-ref="code" x-model="code" placeholder="Code + Enter" autocomplete="off" tabindex="12"
+                            <input x-ref="code" x-model="code" placeholder="Code + Enter" autocomplete="off" tabindex="14"
                                    @keydown.enter.prevent="$wire.addByCode(code); code = ''">
                         </div>
                         <div wire:ignore>
-                            <select x-ref="pick" tabindex="13">
+                            <select x-ref="pick" tabindex="15">
                                 <option value="">— or choose a test from the list —</option>
                                 @foreach ($this->catalog() as $id => $label)<option value="{{ $id }}">{{ $label }}</option>@endforeach
                             </select>
                         </div>
-                        <button type="button" class="btn" tabindex="14"
+                        <button type="button" class="btn" tabindex="16"
                                 @click="if ($refs.pick.value) { $wire.addById(parseInt($refs.pick.value)); $refs.pick.value = ''; }">Add</button>
                     </div>
 
@@ -382,25 +385,25 @@
                         <label>Total bill</label><input class="auto" readonly tabindex="-1" value="{{ $f['subtotal']->formatted() }}">
 
                         <label>Discount %</label>
-                        <input wire:model.live.debounce.400ms="discountPercent" inputmode="decimal" tabindex="15" class="num @error('discountPercent') bad @enderror {{ $discountProblem ? 'bad' : '' }}" placeholder="0">
+                        <input wire:model.live.debounce.400ms="discountPercent" inputmode="decimal" tabindex="17" class="num @error('discountPercent') bad @enderror {{ $discountProblem ? 'bad' : '' }}" placeholder="0">
                         <label>Discount Tk</label>
-                        <input wire:model.live.debounce.400ms="discountAmount" inputmode="decimal" tabindex="16" class="num @error('discountAmount') bad @enderror {{ $discountProblem ? 'bad' : '' }}" placeholder="0.00">
+                        <input wire:model.live.debounce.400ms="discountAmount" inputmode="decimal" tabindex="18" class="num @error('discountAmount') bad @enderror {{ $discountProblem ? 'bad' : '' }}" placeholder="0.00">
 
                         @if ($discountProblem)<div class="alert red full">{{ $discountProblem }}</div>@endif
                         @if ($f['discount']->isPositive())
                             <label>Reason <i style="color:#C0392B;font-style:normal">*</i></label>
-                            <input wire:model="discountReason" maxlength="255" tabindex="17" placeholder="Why the discount?">
+                            <input wire:model="discountReason" maxlength="255" tabindex="19" placeholder="Why the discount?">
                         @endif
 
                         <label>Net payable</label><input class="auto net" readonly tabindex="-1" value="{{ $f['net']->formatted() }}">
 
                         <label>Pay mode</label>
-                        <select wire:model="payMethod" tabindex="18">
+                        <select wire:model="payMethod" tabindex="20">
                             @foreach (PaymentMethod::cases() as $method)<option value="{{ $method->value }}">{{ $method->label() }}</option>@endforeach
                         </select>
-                        <label>Trx / Ref No</label><input wire:model="payReference" maxlength="255" tabindex="19">
+                        <label>Trx / Ref No</label><input wire:model="payReference" maxlength="255" tabindex="21">
                         <label>Paid amount<br><button type="button" class="link" wire:click="payExact">exact</button></label>
-                        <input wire:model.live.debounce.400ms="paid" inputmode="decimal" tabindex="20" class="num @error('paid') bad @enderror" style="font-weight:700">
+                        <input wire:model.live.debounce.400ms="paid" inputmode="decimal" tabindex="22" class="num @error('paid') bad @enderror" style="font-weight:700">
                         <label>Due amount</label><input class="auto {{ $f['due']->isPositive() ? 'due' : '' }}" readonly tabindex="-1" value="{{ $f['due']->formatted() }}">
                         <label>Return</label><input class="auto ret {{ $f['change']->isPositive() ? 'on' : '' }}" readonly tabindex="-1" value="{{ $f['change']->formatted() }}">
 
@@ -410,8 +413,8 @@
                     </div>
 
                     <div class="actions">
-                        <button type="button" class="btn save" wire:click="save" wire:loading.attr="disabled" wire:target="save" tabindex="21">Save bill <kbd>Ctrl+S</kbd></button>
-                        <button type="button" class="btn alt" wire:click="newBill" tabindex="22" style="height:38px">New <kbd>F2</kbd></button>
+                        <button type="button" class="btn save" wire:click="save" wire:loading.attr="disabled" wire:target="save" tabindex="23">Save bill <kbd>Ctrl+S</kbd></button>
+                        <button type="button" class="btn alt" wire:click="newBill" tabindex="24" style="height:38px">New <kbd>F2</kbd></button>
                     </div>
                 </div>
             </section>
