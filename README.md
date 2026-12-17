@@ -161,6 +161,39 @@ A sample report is in
 A request to an address that belongs to no clinic gets "not found". That
 includes `127.0.0.1` unless you create a clinic with that domain.
 
+## Installing from the browser (no terminal needed)
+
+A new copy can be installed from a web page, which is the easy way on shared
+hosting without a terminal. Until the software is installed, every address
+leads to this installer; once it is installed the installer is gone (404).
+
+1. **Upload the files.** The project folder needs the `vendor` folder, which
+   git does not hold. On your own computer run
+   `composer install --no-dev --optimize-autoloader`, then upload the whole
+   project (with `vendor`) to a folder such as `~/dms`. Do not upload `.env`.
+2. **Document root.** In cPanel, *Domains*, set the domain's document root to
+   the project's `public` folder (`dms/public`). Choose PHP 8.3 or newer in
+   *MultiPHP Manager*.
+3. **Two empty databases.** In *MySQL Databases* create a control database and
+   a clinic database, and one MySQL user with *All privileges* on both.
+4. **Prove you own the server.** In File Manager create
+   `storage/setup-code.txt` containing any secret word of at least 8
+   characters. Without this file the installer lets nobody in, so a stranger
+   who finds a new site first cannot install on it.
+5. **Open the site** in a browser. The installer checks the server (PHP
+   version, extensions, folders that must be writable), asks for the secret
+   word, tests both databases, and asks for the clinic name, its address and
+   the owner. Then it builds the tables, makes the clinic and writes `.env`.
+6. **Last page.** It shows the backup passphrase (only once: keep a copy off
+   the server) and the two cron lines to add in cPanel (*Cron Jobs*, every
+   minute). It deletes `setup-code.txt` and locks itself.
+
+Copies set up by hand (with an `.env` that already has an `APP_KEY`) are never
+sent to the installer. If an install stops halfway, the installer stays open
+and the details can be corrected and sent again; no `.env` is written until
+everything has worked. The code is in `app/Core/Setup`, with the tests in
+`tests/Feature/InstallerTest.php`.
+
 ## Shared hosting (cPanel)
 
 A server you control (a VPS) is the recommended home, because the system

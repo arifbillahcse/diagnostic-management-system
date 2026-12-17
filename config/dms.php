@@ -32,6 +32,18 @@ return [
     // Messaging module. The SMS gateway is set once for the whole
     // installation, so a clinic cannot point the server at an address of its
     // own choosing. Each clinic switches SMS on or off for itself.
+    // The web installer: where it keeps its state. Everything is inside storage/,
+    // which the web server never serves.
+    'install' => [
+        'lock' => storage_path('app/installed.json'),
+        'progress' => storage_path('app/install-progress.json'),
+        'code' => storage_path('setup-code.txt'),
+        'key' => storage_path('app/install-key'),
+        'tries' => storage_path('app/install-tries.json'),
+        'env' => base_path('.env'),
+        'env_example' => base_path('.env.example'),
+    ],
+
     'messaging' => [
         'sms' => [
             // "log": test mode, messages are recorded but not sent.

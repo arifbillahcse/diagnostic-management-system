@@ -177,6 +177,7 @@ Full detail is in [schema.md](schema.md). The short version:
 | Transport | HTTPS only, with HSTS |
 | Backups | Daily encrypted off-site backup per clinic, with a restore test before the pilot and on a schedule after |
 | Dependencies | `composer audit` in the test pipeline |
+| First-time installer | Open only while the copy has no application key and no lock file (copies set up by hand are never sent to it). Needs a secret word in `storage/setup-code.txt`, which only someone who can write to the server's files can make, with wrong tries counted in a file. Works without a database (file sessions, its own key, which becomes `APP_KEY`). Writes `.env` only after everything else worked, then locks itself and answers 404. Code in `app/Core/Setup`, uses the same `ClinicProvisioner` as `clinic:create` |
 
 A lawyer must review the customer terms and the data-handling rules before
 any real patient data is entered. That review is not part of this document.
